@@ -351,7 +351,8 @@ check_release_vX() {
 
     echo "### $repo_name $latest_release" >> "$RELEASE_PAGE"
     echo >> "$RELEASE_PAGE"
-    echo "$body" | sed 's/##/####/' | jq -rM .body >> "$RELEASE_PAGE"
+    # Demote the body's headings two levels so they nest under the "###" above.
+    echo "$body" | jq -rM .body | sed -E 's/^(##+) /##\1 /' >> "$RELEASE_PAGE"
 
     if [[ $repo_short_name == nnf_deploy ]]; then
         submods=$(grep submodule .gitmodules | tr '"' ' ' | awk '{print $2}')
@@ -372,7 +373,7 @@ check_release_vX() {
             echo >> "$RELEASE_PAGE"
             echo "### $submod $submod_rel" >> "$RELEASE_PAGE"
             echo >> "$RELEASE_PAGE"
-            echo "$body" | sed 's/##/####/' | jq -rM .body >> "$RELEASE_PAGE"
+            echo "$body" | jq -rM .body | sed -E 's/^(##+) /##\1 /' >> "$RELEASE_PAGE"
         done
         if [[ -n $not_modified ]]; then
             echo
