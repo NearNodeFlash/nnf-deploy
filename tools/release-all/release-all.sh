@@ -21,6 +21,11 @@ set -e
 
 PROG=$(basename "$0")
 
+# Git's background maintenance can rewrite the commit-graph while a merge reads it.
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.commitGraph GIT_CONFIG_VALUE_1=false
+
 # Crude associative-array-ish thingy that works in bash v3 for Mac.
 repomap_keys[0]=dws
 repomap_keys[1]=lustre_csi_driver

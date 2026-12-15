@@ -203,6 +203,8 @@ nnf_cmd release-push <repo>
 
 *Only if merge conflicts exist.* **Stop and present the conflict details to the user.** Merge conflicts during a release are rare and require human judgment. Do not attempt to resolve them automatically. Wait for the user to provide guidance before proceeding.
 
+> **`Merge is not clean` is not always a conflict:** The script also prints this when `git merge` itself fails. Look above the message for a `fatal:` line before treating it as a conflict. One known cause is `fatal: invalid commit position. commit-graph is likely corrupt`, which happens when git's background maintenance rewrites the commit-graph while the merge is reading it. `release-all.sh` turns off that maintenance and commit-graph use for its own git commands. If the error still appears, run `git commit-graph verify` in the clone under `workingspace/`; if that passes, run the phase again.
+
 #### Step 4b — Create PR
 
 ```sh
