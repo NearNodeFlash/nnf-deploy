@@ -21,6 +21,11 @@ set -e
 
 PROG=$(basename "$0")
 
+# Git's background maintenance can rewrite the commit-graph while a merge reads it.
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.commitGraph GIT_CONFIG_VALUE_1=false
+
 # Crude associative-array-ish thingy that works in bash v3 for Mac.
 repomap_keys[0]=dws
 repomap_keys[1]=lustre_csi_driver
@@ -675,12 +680,13 @@ update_nnf_release_reference() {
     git commit -s -m "Update nnf-deploy release reference" || do_fail "${indent}Failure updating nnf-deploy release reference"
 }
 
-# Update lustre-fs-operator, lustre-csi-driver for
+# Update lustre-fs-operator, lustre-csi-driver, nnf-storedversions-maint for
 # nnf-deploy's config/repositories.yaml.
 update_remote_release_references() {
     local indent="$1"
     local lustre_fs_release
     local lustre_csi_release
+    local storedversions_release
 
     lustre_fs_release=$(find_latest_release lustre_fs_operator "$indent")
     if [[ -z $lustre_fs_release ]]; then
@@ -694,12 +700,19 @@ update_remote_release_references() {
     fi
     msg "${indent}Current latest lustre-csi-driver release is $lustre_csi_release"
 
+    storedversions_release=$(find_latest_release nnf_storedversions_maint "$indent")
+    if [[ -z $storedversions_release ]]; then
+        do_fail "${indent}Unable to get nnf-storedversions-maint releases"
+    fi
+    msg "${indent}Current latest nnf-storedversions-maint release is $storedversions_release"
+
     yq -i e -M '(.repositories[] | select(.name=="lustre-csi-driver") | .remoteReference.build) = "'"v$lustre_csi_release"'"' config/repositories.yaml
     yq -i e -M '(.repositories[] | select(.name=="lustre-fs-operator") | .remoteReference.build) = "'"v$lustre_fs_release"'"' config/repositories.yaml
+    yq -i e -M '(.thirdPartyServices[] | select(.name=="nnf-storedversions-maint") | .url) = "https://github.com/NearNodeFlash/nnf-storedversions-maint/releases/download/'"v$storedversions_release"'/manifests.tar"' config/repositories.yaml
     git add config/repositories.yaml
 
     if [[ $(git status -s | wc -l) -gt 0 ]]; then
-        git commit -s -m "Update lustre-fs-operator or lustre-csi-driver release references" || do_fail "${indent}Failure updating lustre-fs-operator or lustre-csi-driver release references"
+        git commit -s -m "Update lustre-fs-operator, lustre-csi-driver, or nnf-storedversions-maint release references" || do_fail "${indent}Failure updating lustre-fs-operator, lustre-csi-driver, or nnf-storedversions-maint release references"
     fi
 }
 
